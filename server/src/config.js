@@ -11,4 +11,14 @@ module.exports = {
   maxMsgPerSec: 120,
   maxPayloadBytes: 64 * 1024,
   maxRoomStateBytes: 16 * 1024,
+
+  mtu: 1200, // max datagram payload
+  maxPending: 256, // unacked reliable packets before dropping the peer
+  maxReorder: 256, // how far ahead of rxExpected we buffer
+  maxChannels: 1024,
+  idleTimeoutMs: 10000, // replaces the ws heartbeat
+  keepaliveMs: 2000,
+  rtoMs: 100,
+  maxRetries: 8,
+  maintainMs: 50,
 };

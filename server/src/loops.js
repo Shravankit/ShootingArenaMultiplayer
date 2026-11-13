@@ -3,18 +3,9 @@
 const CONFIG = require("./config");
 const { rooms } = require("./Store");
 
-function startLoops(wss) {
+function startLoops(transport) {
   // Heartbeat: detect half-open sockets so reconnect grace starts promptly.
-  const heartbeat = setInterval(() => {
-    for (const ws of wss.clients) {
-      if (!ws.isAlive) {
-        ws.terminate();
-        continue;
-      }
-      ws.isAlive = false;
-      ws.ping();
-    }
-  }, CONFIG.heartbeatMs);
+  const maintain = setInterval(() => transport.maintain(), CONFIG.maintainMs);
 
   // Snapshot loop: deltas every tick, full snapshot every few seconds.
   const fullEvery = Math.max(
@@ -32,8 +23,8 @@ function startLoops(wss) {
     }
   }, 1000 / CONFIG.tickRate);
 
-  return function stopLoops() {
-    clearInterval(heartbeat);
+  return () => {
+    clearInterval(maintain);
     clearInterval(ticker);
   };
 }

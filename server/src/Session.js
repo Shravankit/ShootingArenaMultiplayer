@@ -1,6 +1,7 @@
 "use strict";
 
-const { rid, rawSend } = require("./Utils");
+// const { rid, rawSend } = require("./Utils");
+const { rid } = require("./Utils");
 
 class Session {
   constructor(name) {
@@ -16,7 +17,7 @@ class Session {
   }
 
   send(msg) {
-    if (this.connected) rawSend(this.ws, msg);
+    if (this.connected && this.ws) this.ws.send(msg); // ws is now a Channel
   }
 
   pub() {
