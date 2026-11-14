@@ -15,7 +15,13 @@ const REL_HEADER = 6;
 const REL_CHUNK = CONFIG.mtu - REL_HEADER;
 
 // Everything not listed here is sent reliably.
-const UNRELIABLE_TYPES = new Set(["snapshot", "state", "ping", "pong"]);
+const UNRELIABLE_TYPES = new Set([
+  "snapshot",
+  "state",
+  "ping",
+  "pong",
+  "input",
+]);
 
 class Channel {
   constructor(transport, rinfo) {
@@ -59,6 +65,8 @@ class Channel {
     if (json.length + 1 <= CONFIG.mtu) {
       return this.raw(Buffer.concat([Buffer.from([K_UNREL]), json]));
     }
+
+    if (msg.t === "snapshot" && msg.full) return this.sendReliable(json);
     // Too big for one datagram: split a snapshot by players. Each half is sent as a
     // delta (full:false) so a partial "full" snapshot is never mistaken for the whole world.
     if (Array.isArray(msg.players) && msg.players.length > 1) {

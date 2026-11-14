@@ -32,6 +32,8 @@ namespace MultiplayerShooting.Core.Bootstrap
             ServiceRegistry.Register<INetworkService>(nm);
 
             SceneManager.LoadScene(firstScene, LoadSceneMode.Additive);
+
+            Application.runInBackground = true;
         }
     }
 }

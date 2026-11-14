@@ -291,6 +291,8 @@ function applyDamage(room, attackerId, targetSession) {
       target.reserveAmmo = WEAPONS[target.weaponId].reserveAmmo;
       target.lastShotAt = 0;
 
+      targetSession.teleportUntil = Date.now() + 1500;
+
       broadcast(room, {
         t: "respawn",
         data: publicState(targetSession),

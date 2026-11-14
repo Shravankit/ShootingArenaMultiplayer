@@ -375,7 +375,7 @@ namespace MultiplayerShooting.Network.core
                 }
 
                 // Must match UNRELIABLE_TYPES in server/src/Transport.js exactly.
-                if (type == "snapshot" || type == "state" ||
+                if (type == "snapshot" || type == "state" || type == "input" ||
                     type == "ping" || type == "pong")
                 {
                     SendUnreliable(json);

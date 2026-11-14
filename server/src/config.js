@@ -21,4 +21,7 @@ module.exports = {
   rtoMs: 100,
   maxRetries: 8,
   maintainMs: 50,
+  maxMoveSpeed: 8,
+  maxVerticalSpeed: 15,
+  checkpointTolerance: 1.0,
 };

@@ -1,12 +1,18 @@
 "use strict";
 
 const { sessions, rooms } = require("./Store");
+const CombatService = require("./combat/CombatService");
 
 function joinRoom(s, room) {
   room.members.set(s.id, s);
   s.roomId = room.id;
   s.state = null;
   s.stateSeq = 0;
+  s.inputSeq = -1;
+  s.input = null;
+  s.lastCheckpointAt = 0;
+  s.rejectedCheckpoints = 0;
+  s.teleportUntil = 0;
   s.send(room.joinedPayload(s, false));
   room.broadcast({ t: "player_joined", player: s.pub() }, s.id);
 
@@ -21,6 +27,10 @@ function removeFromRoom(s, reason) {
   const room = rooms.get(s.roomId);
   s.roomId = null;
   s.state = null;
+
+  // Drop stale combat state (dead flag, ammo, respawn timer) so a rejoin starts clean.
+  CombatService.cleanupPlayer(s.id);
+
   if (!room) return;
 
   room.members.delete(s.id);

@@ -61,6 +61,16 @@ class Room {
         seq: p.stateSeq,
         connected: p.connected,
         data: p.state,
+        input: p.input || {
+          seq: 0,
+          moveX: 0,
+          moveY: 0,
+          yaw: 0,
+          pitch: 0,
+          sprint: false,
+          aim: false,
+          jumpSeq: 0,
+        },
       });
     }
     return {
@@ -95,6 +105,11 @@ class Room {
       (p) => p.connected && p.state && p.state.ready === true,
     );
     if (!allReady) return;
+
+    for (const p of this.members.values()) {
+      p.inputSeq = -1;
+      p.input = null;
+    }
 
     const patch = { phase: "playing", scene: "Game" };
     this.roomState = { ...this.roomState, ...patch };

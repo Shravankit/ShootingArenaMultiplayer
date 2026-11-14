@@ -69,7 +69,11 @@ namespace MultiplayerShooting.Gameplay
                     remotePlayers[id] = rp;
                     Debug.Log($"[Game] remote player {id} spawned");
                 }
-                rp.Apply(entry["data"]);
+                rp.Apply(
+                    entry["data"],
+                    entry["input"],
+                    entry.Value<int?>("seq") ?? 0
+                );
             }
         }
 
