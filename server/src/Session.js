@@ -11,6 +11,7 @@ class Session {
     this.ws = null;
     this.connected = false;
     this.roomId = null;
+    this.team = 0;
     this.state = null; // latest player state blob (client-defined)
     this.stateSeq = 0;
     this.graceTimer = null;
@@ -21,7 +22,12 @@ class Session {
   }
 
   pub() {
-    return { id: this.id, name: this.name, connected: this.connected };
+    return {
+      id: this.id,
+      name: this.name,
+      connected: this.connected,
+      team: this.team,
+    };
   }
 }
 

@@ -61,6 +61,7 @@ function findHit(room, shooter, origin, dir, range) {
 
   for (const target of room.members.values()) {
     if (target.id === shooter.id || !finiteVec(target.state)) continue;
+    if (target.team === shooter.team) continue; // no friendly fire
     if (getCombatState(target).dead) continue;
 
     const c = vec(target.state);
@@ -272,6 +273,8 @@ function applyDamage(room, attackerId, targetSession) {
   if (target.health === 0) {
     target.dead = true;
 
+    room.recordKill(attackerId, targetSession.id);
+
     broadcast(room, {
       t: "player_died",
       data: {
@@ -283,7 +286,11 @@ function applyDamage(room, attackerId, targetSession) {
     clearTimeout(target.respawnTimer);
     target.respawnTimer = setTimeout(() => {
       // Do not respawn someone who has left this room.
-      if (targetSession.roomId !== room.id) return;
+      if (
+        targetSession.roomId !== room.id ||
+        room.roomState.phase !== "playing"
+      )
+        return;
 
       target.health = MAX_HEALTH;
       target.dead = false;

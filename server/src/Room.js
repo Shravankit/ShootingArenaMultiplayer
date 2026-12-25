@@ -30,6 +30,9 @@ class Room {
     this.tick = 0;
     this.dirty = new Set(); // playerIds whose state changed since last tick
     this.createdAt = now();
+    this.scores = new Map(); // playerId -> {id, kills, deaths}
+    this.matchEndsAt = 0;
+    this.matchTimer = null;
   }
 
   info() {
@@ -78,6 +81,9 @@ class Room {
       full,
       tick: this.tick,
       time: now(),
+      timeLeftMs: this.matchEndsAt
+        ? Math.max(0, this.matchEndsAt - now())
+        : undefined,
       roomVersion: this.version,
       players: list,
     };
@@ -98,8 +104,9 @@ class Room {
   }
 
   tryAutoStart() {
-    if (this.roomState.phase === "playing") return;
-    if (this.members.size < CONFIG.matchSize) return;
+    if (["playing", "ended"].includes(this.roomState.phase)) return;
+    const needed = CONFIG.matchSize === 1 ? 1 : this.maxPlayers; // 1 = solo test
+    if (this.members.size < needed) return;
 
     const allReady = [...this.members.values()].every(
       (p) => p.connected && p.state && p.state.ready === true,
@@ -115,6 +122,36 @@ class Room {
     this.roomState = { ...this.roomState, ...patch };
     this.version++;
     this.broadcast({ t: "room_state", version: this.version, patch });
+
+    for (const id of this.members.keys())
+      this.scores.set(id, { id, kills: 0, deaths: 0 });
+
+    this.matchEndsAt = now() + CONFIG.matchDurationMs;
+    this.matchTimer = setTimeout(() => {
+      this.endMatch();
+    }, CONFIG.matchDurationMs);
+  }
+
+  recordKill(killerId, victimId) {
+    const killer = this.scores.get(killerId);
+    const victim = this.scores.get(victimId);
+    if (killer) killer.kills++;
+    if (victim) victim.deaths++;
+  }
+
+  endMatch() {
+    if (this.roomState.phase !== "playing") return;
+    const patch = { phase: "ended" };
+    this.roomState = { ...this.roomState, ...patch };
+    this.version++;
+    this.broadcast({ t: "room_state", version: this.version, patch });
+
+    // Most kills wins; fewer deaths breaks a tie.
+    const scores = [...this.scores.values()]
+      .filter((p) => this.members.has(p.id))
+      .sort((a, b) => b.kills - a.kills || a.deaths - b.deaths);
+    const mvpId = scores[0]?.kills > 0 ? scores[0].id : null;
+    this.broadcast({ t: "match_over", mvpId, scores });
   }
 }
 

@@ -73,7 +73,7 @@ const roomHandlers = {
       });
     }
 
-    if (room.roomState.phase === "playing")
+    if (["playing", "ended"].includes(room.roomState.phase))
       return s.send({
         t: "error",
         code: "IN_PROGRESS",
@@ -82,7 +82,7 @@ const roomHandlers = {
     joinRoom(s, room);
   },
 
-  quick_join(s) {
+  quick_join(s, m) {
     if (s.roomId)
       return s.send({
         t: "error",
@@ -90,17 +90,19 @@ const roomHandlers = {
         message: "Leave your room first",
       });
 
+    const size = [2, 4, 6, 8].includes(m.matchSize) ? m.matchSize : 2;
     const open = [...rooms.values()].find(
       (r) =>
         !r.isPrivate &&
         !r.password &&
-        r.roomState.phase !== "playing" &&
+        !["playing", "ended"].includes(r.roomState.phase) &&
+        r.maxPlayers === size &&
         r.members.size < r.maxPlayers,
     );
     if (open) return joinRoom(s, open);
     roomHandlers.create_room(s, {
       name: "Quick match",
-      maxPlayers: CONFIG.matchSize,
+      maxPlayers: size,
     });
   },
 

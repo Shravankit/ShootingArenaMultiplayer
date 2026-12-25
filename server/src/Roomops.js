@@ -4,6 +4,11 @@ const { sessions, rooms } = require("./Store");
 const CombatService = require("./combat/CombatService");
 
 function joinRoom(s, room) {
+  // Join the smaller team, so a full room is always even.
+  const team0 = [...room.members.values()].filter((p) => p.team === 0).length;
+  const team1 = room.members.size - team0;
+  s.team = team0 <= team1 ? 0 : 1;
+
   room.members.set(s.id, s);
   s.roomId = room.id;
   s.state = null;
@@ -40,6 +45,7 @@ function removeFromRoom(s, reason) {
   room.dirty.delete(s.id);
 
   if (room.members.size === 0) {
+    clearTimeout(room.matchTimer);
     rooms.delete(room.id);
     return;
   }

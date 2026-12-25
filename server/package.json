@@ -7,6 +7,10 @@
   "type": "commonjs",
   "main": "index.js",
   "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "solo": "node server.js --solo",
+    "solo:dev": "nodemon server.js --solo",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "dependencies": {
