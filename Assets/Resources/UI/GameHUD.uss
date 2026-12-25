@@ -1,0 +1,240 @@
+/* Modern HUD, matches the lobby: glass panels, rounded geometry.
+   Cyan #2EE6C8 = you / friendly, Red #FF3B4A = enemy / danger, Amber #FFBE3C = warning. */
+
+.hud-root { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
+
+/* ================= Top: compass + match bar ================= */
+.top { position: absolute; top: 18px; left: 0; right: 0; align-items: center; }
+
+.compass {
+    width: 460px; height: 34px; overflow: hidden;
+    background-color: rgba(18, 22, 28, 0.55);
+    border-radius: 12px; border-width: 1px; border-color: rgba(255, 255, 255, 0.08);
+}
+.compass-strip { position: absolute; top: 0; bottom: 0; left: 0; width: 0; }
+.compass-tick {
+    position: absolute; top: 4px; width: 1px; height: 5px;
+    background-color: rgba(255, 255, 255, 0.30);
+}
+.compass-tick--major { height: 7px; background-color: rgba(255, 255, 255, 0.65); }
+.compass-number, .compass-letter {
+    position: absolute; top: 11px; left: -20px; width: 40px;
+    -unity-text-align: upper-center; margin: 0; padding: 0;
+}
+.compass-number { font-size: 9px; color: rgba(255, 255, 255, 0.40); }
+.compass-letter { font-size: 11px; -unity-font-style: bold; color: rgba(255, 255, 255, 0.80); }
+.compass-letter--cardinal { font-size: 14px; color: white; }
+.compass-marker {
+    position: absolute; left: 228px; bottom: 3px; width: 4px; height: 4px; border-radius: 2px;
+    background-color: rgb(46, 230, 200);
+}
+
+.matchbar {
+    flex-direction: row; align-items: center; margin-top: 10px; padding: 5px;
+    background-color: rgba(18, 22, 28, 0.70);
+    border-radius: 16px; border-width: 1px; border-color: rgba(255, 255, 255, 0.08);
+}
+.matchbar-stat { width: 76px; align-items: center; }
+.matchbar-value { font-size: 18px; -unity-font-style: bold; color: white; margin: 0; padding: 0; }
+.matchbar-caption { font-size: 8px; -unity-font-style: bold; letter-spacing: 2px; color: rgba(255, 255, 255, 0.45); margin: 0; padding: 0; }
+.matchbar-timer {
+    width: 108px; height: 42px; align-items: center; justify-content: center;
+    background-color: rgba(46, 230, 200, 0.14); border-radius: 12px;
+    border-width: 1px; border-color: rgba(46, 230, 200, 0.45);
+    transition-property: background-color, border-color; transition-duration: 0.3s;
+}
+.matchbar-time { font-size: 22px; -unity-font-style: bold; color: rgb(46, 230, 200); margin: 0; padding: 0; }
+.matchbar-timer--low { background-color: rgba(255, 59, 74, 0.18); border-color: rgba(255, 59, 74, 0.7); }
+.matchbar-timer--low .matchbar-time { color: rgb(255, 90, 100); }
+
+/* ================= Crosshair + hit marker ================= */
+.crosshair, .hitmarker { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
+.crosshair-bar, .crosshair-dot {
+    position: absolute; border-radius: 1px;
+    background-color: rgba(255, 255, 255, 0.95);
+}
+.crosshair-dot { left: -1px; top: -1px; width: 2px; height: 2px; background-color: rgb(46, 230, 200); }
+
+.hitmarker-rot { position: absolute; left: 0; top: 0; width: 0; height: 0; rotate: 45deg; }
+.hitmarker { opacity: 0; scale: 1.4 1.4; transition-property: opacity, scale; transition-duration: 0.12s; }
+.hitmarker--on { opacity: 1; scale: 1 1; transition-duration: 0.02s; }
+.hitmarker-bar { position: absolute; border-radius: 1px; background-color: white; }
+.hitmarker--kill .hitmarker-bar { background-color: rgb(255, 59, 74); }
+
+/* ================= Elimination popup ================= */
+.popups { position: absolute; left: 0; right: 0; top: 58%; align-items: center; }
+.elim {
+    align-items: center; padding: 10px 26px;
+    background-color: rgba(18, 22, 28, 0.72); border-radius: 18px;
+    border-width: 1px; border-color: rgba(255, 59, 74, 0.45);
+    transition-property: opacity, scale, translate; transition-duration: 0.25s; transition-timing-function: ease-out-back;
+}
+.elim--enter { opacity: 0; scale: 1.4 1.4; }
+.elim--exit { opacity: 0; translate: 0 -20px; transition-timing-function: ease-in; }
+.elim-title { font-size: 18px; -unity-font-style: bold; letter-spacing: 5px; color: rgb(255, 90, 100); margin: 0; padding: 0; }
+.elim-row { flex-direction: row; align-items: center; margin-top: 4px; }
+.elim-name { font-size: 14px; -unity-font-style: bold; color: white; margin: 0; padding: 0; }
+.elim-xp {
+    font-size: 11px; -unity-font-style: bold; color: rgb(8, 10, 12);
+    background-color: rgb(46, 230, 200); border-radius: 8px;
+    padding: 2px 8px; margin: 0 0 0 10px;
+}
+
+/* ================= Health (bottom-left) ================= */
+.health-panel {
+    position: absolute; left: 32px; bottom: 28px;
+    padding: 12px 16px 14px 16px;
+    background-color: rgba(18, 22, 28, 0.70);
+    border-radius: 18px; border-width: 1px; border-color: rgba(255, 255, 255, 0.08);
+}
+.health-name { font-size: 11px; -unity-font-style: bold; letter-spacing: 2px; color: rgba(255, 255, 255, 0.55); margin: 0 0 6px 2px; padding: 0; }
+.health-row { flex-direction: row; align-items: center; }
+.health-icon {
+    width: 30px; height: 30px; margin-right: 10px; border-radius: 9px;
+    background-color: rgba(46, 230, 200, 0.15);
+}
+.health-cross { position: absolute; background-color: rgb(46, 230, 200); border-radius: 1px; translate: 6px 6px; }
+.health-value { width: 62px; font-size: 30px; -unity-font-style: bold; color: white; margin: 0; padding: 0; }
+.health-value--low { color: rgb(255, 90, 100); }
+.health-segments { flex-direction: row; }
+.health-seg {
+    width: 50px; height: 10px; margin-right: 4px; border-radius: 5px;
+    background-color: rgba(255, 255, 255, 0.10);
+    overflow: hidden;
+}
+.health-seg-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px;
+    background-color: rgb(46, 230, 200);
+    transition-property: background-color; transition-duration: 0.3s;
+}
+.health-seg-fill--mid { background-color: rgb(255, 190, 60); }
+.health-seg-fill--low { background-color: rgb(255, 59, 74); }
+
+/* ================= Weapon (bottom-right) ================= */
+.weapon-panel {
+    position: absolute; right: 32px; bottom: 28px; width: 250px;
+    padding: 12px 16px 14px 16px;
+    align-items: flex-end;
+    background-color: rgba(18, 22, 28, 0.70);
+    border-radius: 18px; border-width: 1px; border-color: rgba(255, 255, 255, 0.08);
+}
+.weapon-head { flex-direction: row; align-items: center; }
+.weapon-slot {
+    font-size: 10px; -unity-font-style: bold; color: rgb(8, 10, 12);
+    background-color: rgba(255, 255, 255, 0.85); border-radius: 5px;
+    padding: 1px 6px; margin: 0 8px 0 0;
+}
+.weapon-name { font-size: 12px; -unity-font-style: bold; letter-spacing: 3px; color: rgba(255, 255, 255, 0.75); margin: 0; padding: 0; }
+.ammo-row { flex-direction: row; align-items: flex-end; }
+.ammo-value { font-size: 44px; -unity-font-style: bold; color: white; margin: 0; padding: 0; }
+.ammo-value--low { color: rgb(255, 190, 60); }
+.ammo-value--empty { color: rgb(255, 59, 74); }
+.ammo-slash { font-size: 20px; color: rgba(255, 255, 255, 0.25); margin: 0 4px 8px 6px; padding: 0; }
+.ammo-reserve { font-size: 20px; -unity-font-style: bold; color: rgba(255, 255, 255, 0.50); margin: 0 0 8px 0; padding: 0; }
+.pips { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; width: 218px; margin-top: 2px; }
+.pip { width: 3px; height: 10px; margin-left: 2px; margin-top: 2px; border-radius: 1px; background-color: rgb(46, 230, 200); }
+.pip--spent { background-color: rgba(255, 255, 255, 0.12); }
+.ammo-hint {
+    font-size: 11px; -unity-font-style: bold; letter-spacing: 2px;
+    color: rgb(8, 10, 12); background-color: rgb(255, 190, 60); border-radius: 8px;
+    padding: 4px 12px; margin: 8px 0 0 0;
+}
+
+/* ================= Kill feed (top-right) ================= */
+.killfeed { position: absolute; right: 28px; top: 24px; align-items: flex-end; }
+.kill-entry {
+    flex-direction: row; align-items: center;
+    height: 30px; padding: 0 14px; margin-bottom: 6px;
+    background-color: rgba(18, 22, 28, 0.70); border-radius: 15px;
+    border-width: 1px; border-color: rgba(255, 255, 255, 0.06);
+    transition-property: opacity, translate; transition-duration: 0.3s;
+}
+.kill-entry--self { border-color: rgba(46, 230, 200, 0.55); }
+.kill-entry--hidden { opacity: 0; translate: 40px 0; }
+.kill-name { font-size: 12px; -unity-font-style: bold; margin: 0; padding: 0; }
+.kill-name--killer { color: rgb(255, 110, 120); }
+.kill-name--victim { color: rgb(205, 210, 220); }
+.kill-name--me { color: rgb(46, 230, 200); }
+.kill-icon { width: 22px; height: 12px; margin: 0 10px; }
+.kill-icon-part { position: absolute; border-radius: 1px; background-color: rgba(255, 255, 255, 0.80); }
+
+/* ================= Damage flash ================= */
+.damage-vignette {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    border-width: 70px; border-color: rgba(255, 40, 60, 0.25);
+    opacity: 0;
+    transition-property: opacity; transition-duration: 0.5s;
+}
+.damage-vignette--on { opacity: 1; transition-duration: 0.04s; }
+
+/* ================= Death screen ================= */
+.death-overlay {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    align-items: center; justify-content: center;
+    background-color: rgba(8, 10, 12, 0.60);
+    opacity: 0; display: none;
+    transition-property: opacity; transition-duration: 0.4s;
+}
+.death-overlay--on { opacity: 1; }
+.death-card {
+    width: 440px; align-items: center; padding: 28px 30px;
+    background-color: rgba(18, 22, 28, 0.85); border-radius: 22px;
+    border-width: 1px; border-color: rgba(255, 59, 74, 0.35);
+}
+.death-title { font-size: 26px; -unity-font-style: bold; letter-spacing: 4px; color: white; margin: 0; padding: 0; }
+.death-killer {
+    flex-direction: row; align-items: center;
+    margin-top: 18px; padding: 10px 18px;
+    background-color: rgba(255, 59, 74, 0.10); border-radius: 14px;
+}
+.death-caption { font-size: 10px; -unity-font-style: bold; letter-spacing: 3px; color: rgba(255, 255, 255, 0.50); margin: 0 12px 0 0; padding: 0; }
+.death-killer-name { font-size: 18px; -unity-font-style: bold; color: rgb(255, 110, 120); margin: 0; padding: 0; }
+.death-timer { font-size: 12px; -unity-font-style: bold; letter-spacing: 3px; color: rgba(255, 255, 255, 0.75); margin: 24px 0 10px 0; padding: 0; }
+.respawn-track { width: 260px; height: 6px; border-radius: 3px; background-color: rgba(255, 255, 255, 0.10); overflow: hidden; }
+.respawn-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; background-color: rgb(46, 230, 200); }
+
+/* ================= Scoreboard (hold Tab) ================= */
+.scoreboard {
+    position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+    align-items: center; justify-content: center;
+    background-color: rgba(0, 0, 0, 0.40);
+}
+.scoreboard-card {
+    width: 640px; padding: 8px 8px 12px 8px;
+    background-color: rgba(18, 22, 28, 0.92); border-radius: 22px;
+    border-width: 1px; border-color: rgba(255, 255, 255, 0.08);
+}
+.scoreboard-title-row {
+    flex-direction: row; justify-content: space-between; align-items: flex-end;
+    padding: 14px 18px 12px 18px;
+}
+.scoreboard-title { font-size: 20px; -unity-font-style: bold; letter-spacing: 4px; color: white; margin: 0; padding: 0; }
+.scoreboard-map { font-size: 11px; -unity-font-style: bold; letter-spacing: 3px; color: rgba(46, 230, 200, 0.85); margin: 0; padding: 0; }
+
+.score-row { flex-direction: row; align-items: center; height: 40px; padding: 0 16px; margin-top: 4px; border-radius: 12px; background-color: rgba(255, 255, 255, 0.03); }
+.score-row--header { height: 28px; background-color: rgba(0, 0, 0, 0); }
+.score-row--header Label { font-size: 10px; -unity-font-style: bold; letter-spacing: 2px; color: rgba(255, 255, 255, 0.40); }
+.score-row--self { background-color: rgba(46, 230, 200, 0.12); border-width: 1px; border-color: rgba(46, 230, 200, 0.45); }
+.score-rank { width: 34px; font-size: 14px; -unity-font-style: bold; color: rgba(255, 255, 255, 0.45); margin: 0; padding: 0; }
+.score-name { flex-grow: 1; font-size: 14px; -unity-font-style: bold; color: white; margin: 0; padding: 0; }
+.score-num { width: 70px; -unity-text-align: middle-center; font-size: 14px; color: white; margin: 0; padding: 0; }
+
+/* ================= Nameplates over players ================= */
+.nameplate { position: absolute; width: 120px; align-items: center; translate: -50% -100%; }
+.nameplate-name {
+    font-size: 11px; -unity-font-style: bold; letter-spacing: 1px;
+    color: rgb(255, 110, 120); margin: 0 0 3px 0; padding: 0;
+    -unity-text-outline-width: 1px; -unity-text-outline-color: rgba(0, 0, 0, 0.85);
+}
+.bar-track { overflow: hidden; }
+.nameplate .bar-track {
+    width: 76px; height: 5px; border-radius: 3px;
+    background-color: rgba(0, 0, 0, 0.60);
+}
+.bar-trail, .bar-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
+.bar-trail { background-color: rgba(255, 255, 255, 0.55); }
+.bar-fill { background-color: rgb(255, 59, 74); }
+.nameplate--ally .nameplate-name { color: rgb(46, 230, 200); }
+.nameplate--ally .bar-fill { background-color: rgb(46, 230, 200); }
+
+.mvp-name { font-size: 34px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 205, 80); margin: 10px 0 14px 0; }

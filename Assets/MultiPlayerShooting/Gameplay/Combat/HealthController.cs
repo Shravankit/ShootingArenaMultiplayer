@@ -10,6 +10,9 @@ namespace MultiplayerShooting.Gameplay.Combat
         [SerializeField] private Slider healthSlider;
 
         public event Action<bool> DeadChanged; // true = died, false = alive again
+        public event Action<int, int> HealthChanged; // (current, max)
+
+        public int MaxHealth => maxHealth;
 
         public int CurrentHealth { get; private set; } = 100;
         public bool IsDead { get; private set; }
@@ -26,6 +29,7 @@ namespace MultiplayerShooting.Gameplay.Combat
                 healthSlider.value = CurrentHealth;
             }
 
+            HealthChanged?.Invoke(CurrentHealth, maxHealth);
             if (IsDead != wasDead) DeadChanged?.Invoke(IsDead);
         }
     }

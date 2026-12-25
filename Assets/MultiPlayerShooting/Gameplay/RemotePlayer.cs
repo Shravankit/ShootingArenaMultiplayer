@@ -28,6 +28,8 @@ namespace MultiplayerShooting.Gameplay
         public bool IsMoving => horizontalSpeed > 0.15f;
         public bool IsAiming => aim;
         public float Pitch => pitch;
+        public bool IsVisible => alive && hasCheckpoint;
+        public float Height => cc != null ? cc.height : 2f;
 
         private void Awake()
         {

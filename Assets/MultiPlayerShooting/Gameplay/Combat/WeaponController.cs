@@ -23,6 +23,7 @@ namespace MultiplayerShooting.Gameplay.Combat
         public bool Locked { get; set; }
         public int Ammo => ammo;
         public int ReserveAmmo => reserveAmmo;
+        public WeaponDefinition Definition => weapon;
 
         public void Init(INetworkService service)
         {
