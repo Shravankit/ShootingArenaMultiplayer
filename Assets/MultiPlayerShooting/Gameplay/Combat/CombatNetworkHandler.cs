@@ -11,6 +11,7 @@ namespace MultiplayerShooting.Gameplay.Combat
     public class CombatNetworkHandler : MonoBehaviour
     {
         public event Action LocalRespawned;
+        public event Action<string, string> PlayerDied; // (victimId, killerId)
         public BulletTracer TracerPrefab { get; set; }
 
         private INetworkService net;
@@ -97,8 +98,9 @@ namespace MultiplayerShooting.Gameplay.Combat
             tracer.Launch(origin, end, pool.Release);
         }
 
-        private void OnFireResult(JObject d)
+        private void OnFireResult(JObject m)
         {
+            if (m["data"] is not JObject d) return;
             if (d["accepted"] != null && !d["accepted"].Value<bool>())
             {
                 Debug.Log("[Combat] shot rejected: " + d["reason"]);
@@ -107,14 +109,16 @@ namespace MultiplayerShooting.Gameplay.Combat
             localWeapon?.ApplyCombatState(d);
         }
 
-        private void OnReloadResult(JObject d)
+        private void OnReloadResult(JObject m)
         {
+            if (m["data"] is not JObject d) return;
             if (d["accepted"] != null && !d["accepted"].Value<bool>()) return;
             localWeapon?.ApplyCombatState(d);
         }
 
-        private void OnCombatState(JObject d)
+        private void OnCombatState(JObject m)
         {
+            if (m["data"] is not JObject d) return;
             string id = (string)d["playerId"];
             if (string.IsNullOrEmpty(id)) return;
 
@@ -124,18 +128,24 @@ namespace MultiplayerShooting.Gameplay.Combat
             if (id == net.PlayerId) localWeapon?.ApplyCombatState(d);
         }
 
-        private void OnHealthUpdate(JObject d)
+        private void OnHealthUpdate(JObject m)
         {
+            if (m["data"] is not JObject d) return;
             string id = (string)d["playerId"];
             if (id != null && d["health"] != null && healthById.TryGetValue(id, out var h))
                 h.SetHealth(d["health"].Value<int>());
         }
 
-        private void OnPlayerDied(JObject d) =>
-            Debug.Log($"[Combat] {d["playerId"]} eliminated by {d["killerId"]}");
-
-        private void OnRespawn(JObject d)
+        private void OnPlayerDied(JObject m)
         {
+            if (m["data"] is not JObject d) return;
+            Debug.Log($"[Combat] {d["playerId"]} eliminated by {d["killerId"]}");
+            PlayerDied?.Invoke((string)d["playerId"], (string)d["killerId"]);
+        }
+
+        private void OnRespawn(JObject m)
+        {
+            if (m["data"] is not JObject d) return;
             string id = (string)d["playerId"];
             if (string.IsNullOrEmpty(id)) return;
 
