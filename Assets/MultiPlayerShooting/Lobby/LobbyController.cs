@@ -21,6 +21,7 @@ namespace MultiplayerShooting.Lobby
         public event Action<string> ErrorRaised;
 
         public LobbyState State { get; private set; } = LobbyState.Disconnected;
+        public int MatchSize { get; private set; } = 2;
         public IReadOnlyList<LobbyPlayer> Players => players;
         public string SelfId => net?.PlayerId;
 
@@ -77,7 +78,7 @@ namespace MultiplayerShooting.Lobby
                     Changed?.Invoke();
                     if (net.IsConnected)
                     {
-                        net.Send(new JObject { ["t"] = "quick_join" });
+                        net.Send(new JObject { ["t"] = "quick_join", ["matchSize"] = MatchSize });
                     }
                     else
                     {
@@ -94,10 +95,17 @@ namespace MultiplayerShooting.Lobby
 
         public void LeaveRoom() => net.Send(new JObject { ["t"] = "leave_room" });
 
+        public void ChangeMatchSize(int step)
+        {
+            if (State != LobbyState.Disconnected) return;
+            MatchSize = Mathf.Clamp(MatchSize + step, 2, 8);
+            Changed?.Invoke();
+        }
+
         // ---------- Connection ----------
 
         private void OnConnected(NetworkConnectedEvent e) =>
-            net.Send(new JObject { ["t"] = "quick_join" });
+            net.Send(new JObject { ["t"] = "quick_join", ["matchSize"] = MatchSize });
 
         private void OnDisconnected(NetworkDisconnectedEvent e)
         {
@@ -121,10 +129,16 @@ namespace MultiplayerShooting.Lobby
         {
             players.Clear();
             foreach (JToken p in (JArray)m["players"])
-                players.Add(p.ToObject<LobbyPlayer>());
+            {
+                LobbyPlayer lp = p.ToObject<LobbyPlayer>();
+                players.Add(lp);
+                PlayerNames.Set(lp.id, lp.name);
+                PlayerNames.SetTeam(lp.id, lp.team);
+            }
             ApplySnapshot(m["snapshot"]);
 
             stateSeq = 0; // server resets seq on join
+            MatchSize = (int)m["room"]["maxPlayers"];
             State = LobbyState.InRoom;
             Changed?.Invoke();
 
@@ -137,6 +151,8 @@ namespace MultiplayerShooting.Lobby
             LobbyPlayer p = m["player"].ToObject<LobbyPlayer>();
             players.RemoveAll(x => x.id == p.id);
             players.Add(p);
+            PlayerNames.Set(p.id, p.name);
+            PlayerNames.SetTeam(p.id, p.team);
             Changed?.Invoke();
         }
 

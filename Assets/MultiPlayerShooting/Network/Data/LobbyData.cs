@@ -20,5 +20,6 @@ namespace MultiplayerShooting.Network.Data
         public string name;
         public bool connected;
         public bool ready; // filled from snapshots, not sent by the server in player lists
+        public int team;
     }
 }

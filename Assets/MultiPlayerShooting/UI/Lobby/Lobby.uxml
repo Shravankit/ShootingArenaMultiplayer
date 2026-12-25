@@ -1,10 +1,121 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements">
     <ui:Style src="Lobby.uss" />
     <ui:VisualElement class="lobby-root">
-        <ui:Label text="LOBBY" class="lobby-title" />
-        <ui:TextField name="name-field" label="Name" value="Player" />
-        <ui:Toggle name="ready-toggle" text="Ready" class="lobby-toggle" />
-        <ui:Label name="status-label" text="Enter your name and tick Ready" class="lobby-status" />
-        <ui:Label name="players-label" class="lobby-players" />
+        <!-- Background (replace with key art later via .lobby-bg background-image) -->
+        <ui:VisualElement class="lobby-bg" />
+        <ui:VisualElement class="vignette vignette--top" />
+        <ui:VisualElement class="vignette vignette--bottom" />
+
+        <!-- ================= Top bar ================= -->
+        <ui:VisualElement class="topbar">
+            <ui:VisualElement class="nav">
+                <ui:Label text="LOBBY" class="nav-tab nav-tab--active" />
+                <ui:Label text="LOADOUT" class="nav-tab" />
+                <ui:Label text="CAREER" class="nav-tab" />
+            </ui:VisualElement>
+            <ui:VisualElement class="top-right">
+                <ui:VisualElement class="currency">
+                    <ui:VisualElement class="currency-icon" />
+                    <ui:Label text="0" class="currency-value" />
+                </ui:VisualElement>
+                <ui:VisualElement class="currency">
+                    <ui:VisualElement class="currency-icon currency-icon--cyan" />
+                    <ui:Label text="0" class="currency-value" />
+                </ui:VisualElement>
+                <ui:Label text="STORE" class="top-link" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- ================= Main ================= -->
+        <ui:VisualElement class="main">
+
+            <!-- Left column: profile + briefing -->
+            <ui:VisualElement class="col-left">
+                <ui:VisualElement class="player-card">
+                    <ui:Label text="1" class="player-level" />
+                    <ui:Label name="profile-avatar" text="P" class="player-emblem" />
+                    <ui:VisualElement class="player-info">
+                        <ui:Label name="profile-name" text="PLAYER" class="player-name" />
+                        <ui:TextField name="name-field" value="Player" max-length="24" class="name-field" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement class="xp-track"><ui:VisualElement class="xp-fill" /></ui:VisualElement>
+                <ui:Label text="0 / 1,000 XP" class="xp-label" />
+
+                <ui:Label text="Match Briefing" class="panel-caption" />
+                <ui:VisualElement class="briefing">
+                    <ui:VisualElement class="brief-row">
+                        <ui:Label text="TIME LIMIT" class="brief-key" />
+                        <ui:Label name="brief-time" text="5:00" class="brief-val brief-val--accent" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="brief-row">
+                        <ui:Label text="MODE" class="brief-key" />
+                        <ui:Label text="FREE FOR ALL" class="brief-val" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="brief-row">
+                        <ui:Label text="RESPAWN" class="brief-key" />
+                        <ui:Label name="brief-respawn" text="3s" class="brief-val" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="brief-row">
+                        <ui:Label text="WIN CONDITION" class="brief-key" />
+                        <ui:Label text="MOST KILLS" class="brief-val" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="brief-sep" />
+                    <ui:Label text="Highest kills when the clock hits zero wins. Ties go to fewest deaths." class="brief-note" />
+                    <ui:Label text="END-OF-MATCH REPORT" class="brief-sub" />
+                    <ui:VisualElement class="stat-chips">
+                        <ui:Label text="KILLS" class="chip" />
+                        <ui:Label text="DEATHS" class="chip" />
+                        <ui:Label text="K/D" class="chip" />
+                        <ui:Label text="DAMAGE" class="chip" />
+                        <ui:Label text="ACCURACY" class="chip" />
+                        <ui:Label text="STREAK" class="chip" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+
+            <!-- Center: squad lineup -->
+            <ui:VisualElement name="squad" class="squad" />
+
+            <!-- Right column: mode + play -->
+            <ui:VisualElement class="col-right">
+                <ui:VisualElement class="mode-card">
+                    <ui:VisualElement class="mode-emblem"><ui:Label text="✕" class="mode-emblem-glyph" /></ui:VisualElement>
+                    <ui:VisualElement class="mode-text">
+                        <ui:Label text="Current Mode:" class="mode-caption" />
+                        <ui:Label text="DEATHMATCH" class="mode-title" />
+                        <ui:Label name="mode-sub" text="ARENA · FFA" class="mode-sub" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+
+                <ui:VisualElement class="spacer" />
+
+                <ui:Label name="ready-count" text="0/4" class="ready-big" />
+                <ui:Label text="PLAYERS READY" class="ready-caption" />
+
+                <ui:VisualElement class="mm-row">
+                    <ui:VisualElement name="status-dot" class="status-dot" />
+                    <ui:Label name="status-label" text="READY TO DEPLOY" class="mm-status" />
+                    <ui:Label name="timer-label" text="" class="mm-timer" />
+                </ui:VisualElement>
+                <ui:Label name="count-label" text="" class="mm-count" />
+
+                <ui:VisualElement class="mode-select">
+                    <ui:Label name="mode-prev" text="&lt;" class="mode-arrow" />
+                    <ui:Label name="mode-select-label" text="1 V 1" class="mode-select-label" />
+                    <ui:Label name="mode-next" text="&gt;" class="mode-arrow" />
+                </ui:VisualElement>
+
+                <ui:Button name="ready-button" text="PLAY" class="play-btn" />
+                <ui:Button name="leave-button" text="LEAVE LOBBY" class="leave-btn" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <!-- ================= Hint bar ================= -->
+        <ui:VisualElement class="hintbar">
+            <ui:VisualElement class="hint"><ui:Label text="ENTER" class="hint-key" /><ui:Label text="Play / Ready" class="hint-text" /></ui:VisualElement>
+            <ui:VisualElement class="hint"><ui:Label text="ESC" class="hint-key" /><ui:Label text="Leave" class="hint-text" /></ui:VisualElement>
+            <ui:VisualElement class="hint"><ui:Label text="TAB" class="hint-key" /><ui:Label text="Scoreboard" class="hint-text" /></ui:VisualElement>
+        </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>
