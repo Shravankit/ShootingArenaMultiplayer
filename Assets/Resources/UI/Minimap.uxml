@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement class="minimap" picking-mode="Ignore">
+        <ui:VisualElement name="minimap-view" class="minimap-view" picking-mode="Ignore">
+            <ui:VisualElement class="minimap-self" picking-mode="Ignore">
+                <ui:VisualElement class="minimap-heading" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

@@ -4,6 +4,7 @@ using MultiplayerShooting.Gameplay.Combat;
 using MultiplayerShooting.Network.Data;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.UIElements;
 
 namespace MultiplayerShooting.Gameplay.UI
@@ -25,6 +26,9 @@ namespace MultiplayerShooting.Gameplay.UI
         private const float CompassWidth = 460f;       // keep in sync with .compass width in GameHUD.uss
         private const float CompassPixelsPerDegree = 3f;
 
+        private const float MinimapRange = 30f;   // metres from you to the map edge
+        private const float MinimapHeight = 40f;  // camera height above you
+
         private class Bar
         {
             public VisualElement root, fill, trail;
@@ -35,7 +39,7 @@ namespace MultiplayerShooting.Gameplay.UI
         {
             public RemotePlayer player;
             public HealthController health;
-            public VisualElement root;
+            public VisualElement root, dot;
             public Bar bar;
         }
 
@@ -52,6 +56,11 @@ namespace MultiplayerShooting.Gameplay.UI
         private bool matchOver;
         private readonly List<VisualElement> healthSegments = new();
         private readonly List<VisualElement> pipList = new();
+
+        private VisualElement minimapView;
+        private Camera minimapCam;
+        private RenderTexture minimapTexture;
+        private Transform localPlayer;
 
         private HealthController localHealth;
         private WeaponController localWeapon;
@@ -88,6 +97,7 @@ namespace MultiplayerShooting.Gameplay.UI
             localId = id;
             localHealth = health;
             localWeapon = weapon;
+            localPlayer = health.GetComponentInParent<LocalPlayer>().transform;
             ScoreOf(id);
             healthName.text = PlayerNames.Get(id).ToUpperInvariant();
 
@@ -119,6 +129,10 @@ namespace MultiplayerShooting.Gameplay.UI
             root.Insert(0, plate.root); // under the rest of the HUD
             plates[id] = plate;
 
+            plate.dot = Make("minimap-dot");
+            plate.dot.EnableInClassList("minimap-dot--ally", PlayerNames.GetTeam(id) == PlayerNames.GetTeam(localId));
+            minimapView.Add(plate.dot);
+
             // Hit marker: a remote lost health right after we fired.
             int prev = health.CurrentHealth;
             health.HealthChanged += (cur, _) =>
@@ -130,7 +144,9 @@ namespace MultiplayerShooting.Gameplay.UI
 
         public void RemovePlayer(string id)
         {
-            if (plates.Remove(id, out Plate p)) p.root.RemoveFromHierarchy();
+            if (!plates.Remove(id, out Plate p)) return;
+            p.root.RemoveFromHierarchy();
+            p.dot.RemoveFromHierarchy();
         }
 
         // ================= Build =================
@@ -145,6 +161,7 @@ namespace MultiplayerShooting.Gameplay.UI
             hud.Add(vignette);
 
             BuildTop(hud);
+            BuildMinimap(hud);
             BuildCrosshair(hud);
             BuildHealth(hud);
             BuildWeapon(hud);
@@ -201,6 +218,24 @@ namespace MultiplayerShooting.Gameplay.UI
             top.Add(matchBar);
 
             hud.Add(top);
+        }
+
+        private void BuildMinimap(VisualElement hud)
+        {
+            Resources.Load<VisualTreeAsset>("UI/Minimap").CloneTree(hud);
+            minimapView = hud.Q("minimap-view");
+
+            minimapTexture = new RenderTexture(256, 256, 24);
+            minimapCam = new GameObject("MinimapCamera").AddComponent<Camera>();
+            minimapCam.transform.SetParent(transform);
+            minimapCam.orthographic = true;
+            minimapCam.orthographicSize = MinimapRange;
+            minimapCam.clearFlags = CameraClearFlags.SolidColor;
+            minimapCam.backgroundColor = new Color(0.07f, 0.09f, 0.11f);
+            minimapCam.GetUniversalAdditionalCameraData().renderShadows = false;
+            // shortcut: draws the map again every frame, use a static map image if FPS drops
+            minimapCam.targetTexture = minimapTexture;
+            minimapView.style.backgroundImage = Background.FromRenderTexture(minimapTexture);
         }
 
         private static VisualElement MakeStat(string caption, out Label value)
@@ -548,6 +583,7 @@ namespace MultiplayerShooting.Gameplay.UI
             }
 
             UpdateNameplates();
+            UpdateMinimap();
         }
 
         private void UpdateTop()
@@ -631,6 +667,27 @@ namespace MultiplayerShooting.Gameplay.UI
             }
         }
 
+        private void UpdateMinimap()
+        {
+            if (localPlayer == null) return;
+
+            minimapCam.transform.SetPositionAndRotation(
+                localPlayer.position + Vector3.up * MinimapHeight,
+                Quaternion.Euler(90f, localPlayer.eulerAngles.y, 0f));
+
+            foreach (Plate p in plates.Values)
+            {
+                bool show = p.player != null && p.player.IsVisible;
+                p.dot.style.display = show ? DisplayStyle.Flex : DisplayStyle.None;
+                if (!show) continue;
+
+                // Players outside the range stay on the edge of the map.
+                Vector3 vp = minimapCam.WorldToViewportPoint(p.player.transform.position);
+                p.dot.style.left = Length.Percent(Mathf.Clamp(vp.x, 0.04f, 0.96f) * 100f);
+                p.dot.style.top = Length.Percent((1f - Mathf.Clamp(vp.y, 0.04f, 0.96f)) * 100f);
+            }
+        }
+
         /// <summary>Fill eases to the new value; the pale trail behind it drains slowly.</summary>
         private static void UpdateBar(Bar b, float target)
         {
@@ -664,6 +721,7 @@ namespace MultiplayerShooting.Gameplay.UI
 
         private void OnDestroy()
         {
+            if (minimapTexture != null) minimapTexture.Release();
             if (localHealth != null)
             {
                 localHealth.HealthChanged -= OnLocalHealthChanged;

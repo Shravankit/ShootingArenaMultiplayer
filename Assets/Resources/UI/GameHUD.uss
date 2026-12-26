@@ -238,3 +238,21 @@
 .nameplate--ally .bar-fill { background-color: rgb(46, 230, 200); }
 
 .mvp-name { font-size: 34px; -unity-font-style: bold; -unity-text-align: middle-center; color: rgb(255, 205, 80); margin: 10px 0 14px 0; }
+
+/* ================= Minimap (top-left) ================= */
+.minimap {
+    position: absolute; left: 28px; top: 24px; width: 190px; height: 190px; padding: 5px;
+    background-color: rgba(18, 22, 28, 0.70); border-radius: 18px;
+    border-width: 1px; border-color: rgba(255, 255, 255, 0.08);
+}
+.minimap-view { flex-grow: 1; border-radius: 13px; overflow: hidden; }
+.minimap-self {
+    position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; translate: -50% -50%;
+    border-radius: 5px; background-color: white;
+}
+.minimap-heading { position: absolute; left: 4px; top: -7px; width: 2px; height: 7px; background-color: white; }
+.minimap-dot {
+    position: absolute; width: 10px; height: 10px; translate: -50% -50%; border-radius: 5px;
+    background-color: rgb(255, 59, 74); border-width: 1px; border-color: rgba(0, 0, 0, 0.6);
+}
+.minimap-dot--ally { background-color: rgb(46, 230, 200); }
