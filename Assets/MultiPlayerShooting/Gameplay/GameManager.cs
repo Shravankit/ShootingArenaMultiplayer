@@ -6,6 +6,7 @@ using MultiplayerShooting.Interfaces;
 using MultiplayerShooting.Network.Data;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace MultiplayerShooting.Gameplay
 {
@@ -143,6 +144,15 @@ namespace MultiplayerShooting.Gameplay
             }
 
             hud.ShowMatchOver((string)m["mvpId"], (JArray)m["scores"]);
+
+            Invoke(nameof(ReturnToLobby), 10f);
+        }
+
+        void ReturnToLobby()
+        {
+            networkService.Send(new JObject { ["t"] = "leave_room" });
+            Cursor.lockState = CursorLockMode.None;
+            SceneManager.LoadScene("Bootstrap");
         }
     }
 }
