@@ -29,7 +29,6 @@ namespace MultiplayerShooting.Lobby
         private Dictionary<string, Action<JObject>> map;
         private readonly List<LobbyPlayer> players = new();
         private bool wantReady;
-        private int stateSeq;
 
         private void Start()
         {
@@ -137,7 +136,6 @@ namespace MultiplayerShooting.Lobby
             }
             ApplySnapshot(m["snapshot"]);
 
-            stateSeq = 0; // server resets seq on join
             MatchSize = (int)m["room"]["maxPlayers"];
             State = LobbyState.InRoom;
             Changed?.Invoke();
@@ -189,7 +187,6 @@ namespace MultiplayerShooting.Lobby
             net.Send(new JObject
             {
                 ["t"] = "state",
-                ["seq"] = ++stateSeq,
                 ["data"] = new JObject { ["ready"] = wantReady }
             });
 

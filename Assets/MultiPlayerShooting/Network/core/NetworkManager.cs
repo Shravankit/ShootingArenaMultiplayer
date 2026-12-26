@@ -36,6 +36,8 @@ namespace MultiplayerShooting.Network.core
         private const int PingIntervalMs = 5000;
         private const float DiscoverySeconds = 3f;
 
+        private const float ServerTimeoutSeconds = 6f;
+
         // Must match DISCOVERY in server/src/Transport.js exactly.
         private static readonly byte[] DiscoveryProbe = { 6, (byte)'S', (byte)'A', (byte)'M', (byte)'1' };
 
@@ -214,7 +216,6 @@ namespace MultiplayerShooting.Network.core
 
                 txSequence = 0;
                 rxExpected = 0;
-                stateSequence = 0;
                 pending.Clear();
                 receiveBuffer.Clear();
                 fragments.Clear();
@@ -291,6 +292,12 @@ namespace MultiplayerShooting.Network.core
             }
 
             if (udp == null || shuttingDown) return;
+
+            if (Time.unscaledTime - lastReceiveTime > ServerTimeoutSeconds)
+            {
+                HandleTransportLost();
+                return;
+            }
 
             MaintainReliablePackets();
 
@@ -427,7 +434,7 @@ namespace MultiplayerShooting.Network.core
         {
             string type = (string)message["t"];
 
-            if (type == "room_joined")
+            if (type == "room_joined" && !(message.Value<bool?>("resumed") ?? false))
                 stateSequence = 0;
 
             if (type == "welcome")

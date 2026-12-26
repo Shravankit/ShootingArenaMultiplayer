@@ -52,6 +52,8 @@ namespace MultiplayerShooting.Gameplay.UI
                       deathTimer, killsLabel, timerLabel, playersLabel;
         private Bar healthBar;
 
+        private VisualElement connectionOverlay;
+
         private Label mvpLabel;
         private bool matchOver;
         private readonly List<VisualElement> healthSegments = new();
@@ -88,6 +90,18 @@ namespace MultiplayerShooting.Gameplay.UI
             if (uss != null) root.styleSheets.Add(uss);
             matchStart = Time.time;
             Build();
+        }
+
+        //================== Reconnecting ============
+        public void SetReconnecting(bool on)
+        {
+            if (connectionOverlay == null)
+            {
+                connectionOverlay = Make("death-overlay death-overlay--on");
+                connectionOverlay.Add(MakeLabel("RECONNECTING…", "death-title"));
+                root.Add(connectionOverlay);
+            }
+            connectionOverlay.style.display = on ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         // ================= Binding =================

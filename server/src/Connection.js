@@ -5,6 +5,7 @@ const Session = require("./Session");
 const { sessions, rooms } = require("./Store");
 const { destroySession } = require("./Roomops");
 const { dispatch } = require("./handlers");
+const CombatService = require("./combat/CombatService");
 const { now, rid, isPlainObject, cleanStr, rawSend } = require("./Utils");
 
 function onHello(ch, m) {
@@ -46,6 +47,9 @@ function onHello(ch, m) {
     const room = rooms.get(s.roomId);
     if (room) {
       s.send(room.joinedPayload(s, true));
+      for (const p of room.members.values()) {
+        s.send({ t: "combat_stage", data: CombatService.publicState(p) });
+      }
       room.broadcast({ t: "player_reconnected", id: s.id }, s.id);
     } else s.roomId = null;
   }

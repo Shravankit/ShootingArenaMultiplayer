@@ -4,6 +4,7 @@ using MultiplayerShooting.Gameplay.Combat;
 using MultiplayerShooting.Gameplay.UI;
 using MultiplayerShooting.Interfaces;
 using MultiplayerShooting.Network.Data;
+using MultiplayerShooting.Network.Data.Events;
 using Newtonsoft.Json.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -27,6 +28,11 @@ namespace MultiplayerShooting.Gameplay
 
         LocalPlayer localPlayer;
 
+        const float ReconnectSeconds = 30f;
+        string selfId;
+        bool reconnecting;
+        float reconnectUntil;
+
         void Start()
         {
             combat = GetComponent<CombatNetworkHandler>();
@@ -41,14 +47,23 @@ namespace MultiplayerShooting.Gameplay
             networkService.On("player_left", OnPlayerLeft);
             networkService.Send(new JObject { ["t"] = "request_snapshot" });
             networkService.On("match_over", OnMatchOver);
+
+            selfId = networkService.PlayerId;
+            networkService.On("room_joined", OnRoomJoined);
+            EventBus.Subscribe<NetworkDisconnectedEvent>(OnDisconnected);
+            EventBus.Subscribe<NetworkConnectedEvent>(OnConnected);
         }
 
         void OnDestroy()
         {
+            EventBus.UnSubscribe<NetworkDisconnectedEvent>(OnDisconnected);
+            EventBus.UnSubscribe<NetworkConnectedEvent>(OnConnected);
+
             if (networkService == null) return;
             networkService.Off("snapshot", OnSnapShot);
             networkService.Off("player_left", OnPlayerLeft);
             networkService.Off("match_over", OnMatchOver);
+            networkService.Off("room_joined", OnRoomJoined);
         }
 
         private void OnSnapShot(JObject m)
@@ -126,13 +141,7 @@ namespace MultiplayerShooting.Gameplay
             Debug.Log($"[Game] local player spawned ({ids.Count} in match)");
         }
 
-        private void OnPlayerLeft(JObject m)
-        {
-            string id = (string)m["id"];
-            combat.Unregister(id);
-            hud.RemovePlayer(id);
-            if (remotePlayers.Remove(id, out RemotePlayer rp)) Destroy(rp.gameObject);
-        }
+        private void OnPlayerLeft(JObject m) => RemovePlayer((string)m["id"]);
 
         void OnMatchOver(JObject m)
         {
@@ -154,5 +163,66 @@ namespace MultiplayerShooting.Gameplay
             Cursor.lockState = CursorLockMode.None;
             SceneManager.LoadScene("Bootstrap");
         }
+
+        void RemovePlayer(string id)
+        {
+            combat.Unregister(id);
+            hud.RemovePlayer(id);
+            if (remotePlayers.Remove(id, out RemotePlayer rp)) Destroy(rp.gameObject);
+        }
+
+
+        void OnDisconnected(NetworkDisconnectedEvent e)
+        {
+            if (IsInvoking(nameof(ReturnToLobby))) return; // match is over, already leaving
+
+            if (!reconnecting)
+            {
+                reconnecting = true;
+                reconnectUntil = Time.unscaledTime + ReconnectSeconds;
+                SetControls(false);
+                hud.SetReconnecting(true);
+            }
+
+            if (Time.unscaledTime > reconnectUntil) ReturnToLobby();
+            else Invoke(nameof(Reconnect), 1f);
+        }
+
+        void Reconnect() => networkService.Connect();
+
+        void OnConnected(NetworkConnectedEvent e)
+        {
+            // A new id means the server forgot us (restart or grace period over).
+            if (e.PlayerId != selfId) ReturnToLobby();
+        }
+
+        void OnRoomJoined(JObject m)
+        {
+            if ((string)m["roomState"]?["phase"] != "playing")
+            {
+                ReturnToLobby(); // the match ended while we were away
+                return;
+            }
+
+            var present = new HashSet<string>();
+            foreach (JToken p in m["players"]) present.Add((string)p["id"]);
+            foreach (string id in new List<string>(remotePlayers.Keys))
+                if (!present.Contains(id)) RemovePlayer(id);
+
+            reconnecting = false;
+            hud.SetReconnecting(false);
+            SetControls(true);
+        }
+
+        void SetControls(bool on)
+        {
+            if (localPlayer == null) return;
+            var health = localPlayer.GetComponentInChildren<HealthController>();
+            var weapon = localPlayer.GetComponentInChildren<WeaponController>();
+            bool locked = !on || (health != null && health.IsDead);
+            localPlayer.InputLocked = locked;
+            if (weapon != null) weapon.Locked = locked;
+        }
+
     }
 }

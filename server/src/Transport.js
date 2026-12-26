@@ -234,7 +234,12 @@ class UdpTransport {
 
     if (!ch) {
       // Only a reliable packet (the client's hello) may open a channel.
-      if (buf[0] !== K_REL) return;
+      if (
+        buf[0] !== K_REL ||
+        buf.length < REL_HEADER ||
+        buf.readUInt32BE(1) !== 0
+      )
+        return;
       if (this.channels.size >= CONFIG.maxChannels) return;
       ch = new Channel(this, rinfo);
       this.channels.set(key, ch);
