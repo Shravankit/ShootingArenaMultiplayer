@@ -11,7 +11,7 @@
     "dev": "nodemon server.js",
     "solo": "node server.js --solo",
     "solo:dev": "nodemon server.js --solo",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test"
   },
   "dependencies": {
     "express": "^5.3.0",

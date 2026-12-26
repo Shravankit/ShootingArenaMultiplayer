@@ -14,6 +14,7 @@ namespace MultiplayerShooting.Network.Data
     }
 
     [Serializable]
+    [UnityEngine.Scripting.Preserve] // only created by JSON, so mobile code stripping cannot see it is used
     public class LobbyPlayer
     {
         public string id;

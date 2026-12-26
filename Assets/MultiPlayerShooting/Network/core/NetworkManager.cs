@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Net;
@@ -33,9 +34,14 @@ namespace MultiplayerShooting.Network.core
         private const int RtoMs = 100;
         private const int KeepaliveMs = 2000;
         private const int PingIntervalMs = 5000;
+        private const float DiscoverySeconds = 3f;
+
+        // Must match DISCOVERY in server/src/Transport.js exactly.
+        private static readonly byte[] DiscoveryProbe = { 6, (byte)'S', (byte)'A', (byte)'M', (byte)'1' };
 
         [Header("UDP Server")]
-        [SerializeField] private string serverHost = "127.0.0.1";
+        [Tooltip("Leave empty to find a server on the local network. Set an address to connect directly.")]
+        [SerializeField] private string serverHost = "";
         [SerializeField] private int serverPort = 8080;
         [SerializeField] private string playerName = "Player";
 
@@ -43,6 +49,7 @@ namespace MultiplayerShooting.Network.core
         public string PlayerId { get; private set; }
 
         private UdpClient udp;
+        private UdpClient discovery;
         private Thread receiveThread;
         private volatile bool receiveRunning;
         private volatile bool shuttingDown;
@@ -102,11 +109,100 @@ namespace MultiplayerShooting.Network.core
             if (shuttingDown || IsConnected || connecting || udp != null)
                 return;
 
+            if (!string.IsNullOrWhiteSpace(serverHost))
+            {
+                OpenConnection(serverHost.Trim());
+                return;
+            }
+
+            try
+            {
+                discovery = new UdpClient(AddressFamily.InterNetwork) { EnableBroadcast = true };
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"[Network] LAN discovery failed: {e.Message}");
+                EventBus.Publish(new NetworkDisconnectedEvent());
+                return;
+            }
+
+            connecting = true;
+            StartCoroutine(DiscoverThenConnect(discovery));
+        }
+
+        private IEnumerator DiscoverThenConnect(UdpClient socket)
+        {
+            float deadline = Time.unscaledTime + DiscoverySeconds;
+            float nextProbe = 0f;
+
+            // CleanupSocket clears the field, which cancels this search.
+            while (discovery == socket && Time.unscaledTime < deadline)
+            {
+                if (Time.unscaledTime >= nextProbe)
+                {
+                    nextProbe = Time.unscaledTime + 0.5f;
+                    SendProbe(socket, IPAddress.Loopback); // server on this machine
+                    SendProbe(socket, IPAddress.Broadcast);
+                }
+
+                if (TryReadProbeReply(socket, out string host))
+                {
+                    CleanupSocket();
+                    OpenConnection(host);
+                    yield break;
+                }
+
+                yield return null;
+            }
+
+            if (discovery != socket) yield break;
+
+            CleanupSocket();
+            connecting = false;
+            Debug.LogWarning($"[Network] No server found on the local network (UDP {serverPort}).");
+            EventBus.Publish(new NetworkDisconnectedEvent());
+            HandleMessage(new JObject { ["t"] = "error", ["message"] = "No server found on this network" });
+        }
+
+        private void SendProbe(UdpClient socket, IPAddress address)
+        {
+            try
+            {
+                socket.Send(DiscoveryProbe, DiscoveryProbe.Length, new IPEndPoint(address, serverPort));
+            }
+            catch (SocketException)
+            {
+                // No route or no server at this address; the other target may still answer.
+            }
+        }
+
+        private static bool TryReadProbeReply(UdpClient socket, out string host)
+        {
+            host = null;
+            try
+            {
+                while (socket.Available > 0)
+                {
+                    IPEndPoint from = new IPEndPoint(IPAddress.Any, 0);
+                    if (!socket.Receive(ref from).AsSpan().SequenceEqual(DiscoveryProbe)) continue;
+                    host = from.Address.ToString();
+                    return true;
+                }
+            }
+            catch (SocketException)
+            {
+                // Windows reports "port unreachable" here when no local server is running.
+            }
+            return false;
+        }
+
+        private void OpenConnection(string host)
+        {
             try
             {
                 connecting = true;
                 udp = new UdpClient(AddressFamily.InterNetwork);
-                udp.Connect(serverHost, serverPort);
+                udp.Connect(host, serverPort);
 
                 receiveRunning = true;
                 receiveThread = new Thread(ReceiveLoop)
@@ -142,7 +238,7 @@ namespace MultiplayerShooting.Network.core
                 SendReliable(Encoding.UTF8.GetBytes(
                     hello.ToString(Newtonsoft.Json.Formatting.None)));
 
-                Debug.Log($"[Network] UDP connecting to {serverHost}:{serverPort}");
+                Debug.Log($"[Network] UDP connecting to {host}:{serverPort}");
             }
             catch (Exception e)
             {
@@ -609,6 +705,9 @@ namespace MultiplayerShooting.Network.core
         private void CleanupSocket()
         {
             receiveRunning = false;
+
+            discovery?.Close();
+            discovery = null;
 
             UdpClient old = udp;
             udp = null;

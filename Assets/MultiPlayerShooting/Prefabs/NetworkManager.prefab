@@ -44,5 +44,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 820463de95b423e4bb5ea83afb1b941f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::MultiplayerShooting.Network.core.NetworkManager
-  serverUrl: ws://localhost:8080
+  serverHost: 192.168.1.58
+  serverPort: 8080
   playerName: Player

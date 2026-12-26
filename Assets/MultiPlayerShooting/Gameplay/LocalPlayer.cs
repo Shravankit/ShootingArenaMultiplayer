@@ -45,7 +45,7 @@ namespace MultiplayerShooting.Gameplay
         private void Awake()
         {
             cc = GetComponent<CharacterController>();
-            Cursor.lockState = CursorLockMode.Locked;
+            if (!GameInput.IsTouch) Cursor.lockState = CursorLockMode.Locked;
         }
 
         private void Update()
@@ -71,26 +71,21 @@ namespace MultiplayerShooting.Gameplay
 
         private void ReadInput()
         {
-            moveInput = new Vector2(
-                Input.GetAxisRaw("Horizontal"),
-                Input.GetAxisRaw("Vertical"));
+            moveInput = Vector2.ClampMagnitude(GameInput.Move, 1f);
 
-            moveInput = Vector2.ClampMagnitude(moveInput, 1f);
+            Vector2 look = GameInput.Look;
 
-            float mouseX = Input.GetAxis("Mouse X");
-            float mouseY = Input.GetAxis("Mouse Y");
+            transform.Rotate(0f, look.x * lookSensitivity, 0f);
 
-            transform.Rotate(0f, mouseX * lookSensitivity, 0f);
-
-            pitch = Mathf.Clamp(pitch - mouseY * lookSensitivity, -85f, 85f);
+            pitch = Mathf.Clamp(pitch - look.y * lookSensitivity, -85f, 85f);
 
             if (cameraPivot != null)
                 cameraPivot.localRotation = Quaternion.Euler(pitch, 0f, 0f);
 
-            sprinting = Input.GetKey(KeyCode.LeftShift);
-            aiming = Input.GetMouseButton(1);
+            sprinting = GameInput.Sprint;
+            aiming = GameInput.Aim;
 
-            if (Input.GetKeyDown(KeyCode.Space))
+            if (GameInput.JumpDown)
                 jumpSequence++;
         }
 
@@ -108,7 +103,7 @@ namespace MultiplayerShooting.Gameplay
             {
                 yVelocity = -1f;
 
-                if (Input.GetKeyDown(KeyCode.Space))
+                if (GameInput.JumpDown)
                     yVelocity = jumpForce;
             }
             else

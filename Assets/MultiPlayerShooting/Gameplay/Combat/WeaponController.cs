@@ -43,8 +43,8 @@ namespace MultiplayerShooting.Gameplay.Combat
                 if (cam == null) return;
             }
 
-            if (Input.GetButton("Fire1")) TryFire();
-            if (Input.GetKeyDown(KeyCode.R)) net.Send(new JObject { ["t"] = "reload_request" });
+            if (GameInput.Fire) TryFire();
+            if (GameInput.ReloadDown) net.Send(new JObject { ["t"] = "reload_request" });
         }
 
         private Vector3 MuzzlePosition() =>

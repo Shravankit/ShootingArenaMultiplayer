@@ -160,6 +160,12 @@ namespace MultiplayerShooting.Gameplay.UI
             vignette = Make("damage-vignette");
             hud.Add(vignette);
 
+            if (GameInput.IsTouch)
+            {
+                hud.AddToClassList("hud-touch");
+                hud.Add(new TouchControls());
+            }
+
             BuildTop(hud);
             BuildMinimap(hud);
             BuildCrosshair(hud);
@@ -574,7 +580,7 @@ namespace MultiplayerShooting.Gameplay.UI
                 respawnFill.style.width = Length.Percent(t * 100f);
             }
 
-            bool tab = matchOver || Input.GetKey(KeyCode.Tab);
+            bool tab = matchOver || GameInput.Scores;
             bool showing = scoreboard.style.display == DisplayStyle.Flex;
             if (tab != showing)
             {
@@ -584,6 +590,7 @@ namespace MultiplayerShooting.Gameplay.UI
 
             UpdateNameplates();
             UpdateMinimap();
+            GameInput.EndFrame();
         }
 
         private void UpdateTop()
@@ -635,7 +642,7 @@ namespace MultiplayerShooting.Gameplay.UI
             for (int i = 0; i < pipList.Count; i++)
                 pipList[i].EnableInClassList("pip--spent", i >= ammo);
 
-            ammoHint.text = ammo == 0 && localWeapon.ReserveAmmo == 0 ? "NO AMMO" : "[R] RELOAD";
+            ammoHint.text = ammo == 0 && localWeapon.ReserveAmmo == 0 ? "NO AMMO" : GameInput.IsTouch ? "RELOAD" : "[R] RELOAD";
             ammoHint.style.display = low ? DisplayStyle.Flex : DisplayStyle.None;
         }
 

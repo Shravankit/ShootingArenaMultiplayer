@@ -9,6 +9,8 @@ const K_REL = 2;
 const K_ACK = 3;
 const K_KEEP = 4;
 const K_BYE = 5;
+// LAN discovery probe, echoed back unchanged. Must match NetworkManager.cs.
+const DISCOVERY = Buffer.from("\x06SAM1");
 const F_MORE = 1;
 
 const REL_HEADER = 6;
@@ -223,6 +225,10 @@ class UdpTransport {
 
   handle(buf, rinfo) {
     if (buf.length < 1 || buf.length > CONFIG.mtu + 100) return;
+    if (buf.equals(DISCOVERY)) {
+      this.socket.send(DISCOVERY, rinfo.port, rinfo.address, () => {});
+      return;
+    }
     const key = `${rinfo.address}:${rinfo.port}`;
     let ch = this.channels.get(key);
 
