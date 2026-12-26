@@ -2,6 +2,7 @@
 
 const { rooms } = require("../Store");
 const WEAPONS = require("./WeaponConfig");
+const { wallDistance } = require("./MapCollision");
 
 const MAX_HEALTH = 100;
 const RESPAWN_DELAY_MS = 3000;
@@ -56,7 +57,7 @@ function closestSegSeg(p1, q1, p2, q2) {
 // Returns the closest living enemy hit by the ray, or null.
 // NOTE: no world geometry on the server yet, so walls do not block shots.
 function findHit(room, shooter, origin, dir, range) {
-  const end = add(origin, mul(dir, range));
+  const end = add(origin, mul(dir, Math.min(range, wallDistance(origin, dir))));
   let best = null;
 
   for (const target of room.members.values()) {
@@ -162,7 +163,8 @@ function handleFire(session, message) {
 
   // Ray must start near the shooter's own position (anti-teleport-shot).
   const off = sub(origin, vec(session.state));
-  if (Math.sqrt(dot(off, off)) > MAX_ORIGIN_OFFSET) {
+  const offLen = Math.sqrt(dot(off, off));
+  if (offLen > MAX_ORIGIN_OFFSET) {
     return reject(session, "bad_origin");
   }
 
@@ -175,7 +177,12 @@ function handleFire(session, message) {
   p.lastShotAt = now;
   p.ammo--;
 
-  const victim = findHit(room, session, origin, ndir, weapon.range);
+  const muzzleBlocked =
+    offLen > 0 &&
+    wallDistance(vec(session.state), mul(off, 1 / offLen)) < offLen;
+  const victim = muzzleBlocked
+    ? null
+    : findHit(room, session, origin, ndir, weapon.range);
 
   session.send({
     t: "fire_result",
